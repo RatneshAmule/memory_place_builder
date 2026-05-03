@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Palace {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  topic       String
+  startLocation String
+  endLocation   String
+  waypoints     String   // JSON array of {lat, lng}
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  memoryPoints MemoryPoint[]
+
+  @@index([createdAt])
+  @@index([topic])
+}
+
+model MemoryPoint {
+  id          String   @id @default(cuid())
+  palaceId    String
+  order       Int
+  fact        String
+  scene       String   // AI-generated vivid scene description
+  sceneImage  String?  // Visual description for image generation
+  waypoint    String   // JSON {lat, lng}
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  palace      Palace   @relation(fields: [palaceId], references: [id], onDelete: Cascade)
+
+  reviewLogs  ReviewLog[]
+
+  @@unique([palaceId, order])
+  @@index([palaceId])
+}
+
+model ReviewLog {
+  id           String   @id @default(cuid())
+  memoryPointId String
+  quality      Int      // 0-5 SM-2 quality rating
+  easeFactor   Float    @default(2.5)
+  interval     Int      @default(1) // days
+  repetitions  Int      @default(0)
+  nextReview   DateTime
+  createdAt    DateTime @default(now())
+
+  memoryPoint  MemoryPoint @relation(fields: [memoryPointId], references: [id], onDelete: Cascade)
+
+  @@index([memoryPointId])
+  @@index([nextReview])
+}
